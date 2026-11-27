@@ -1,0 +1,34 @@
+[server]
+bind = "127.0.0.1:8080"
+db_path = "pulse.db"
+# Optional bearer token for /ping/* and /api/* (remove or leave empty to disable auth)
+# auth_token = "${PULSE_TOKEN}"
+
+[telegram]
+bot_token = "${TELEGRAM_BOT_TOKEN}"
+chat_id = "${TELEGRAM_CHAT_ID}"
+
+[[http]]
+id = "example-api"
+name = "Example API"
+url = "https://httpbin.org/status/200"
+interval_secs = 60
+timeout_secs = 10
+expected_status = 200
+# expected_body = "ok"
+failures_before_alert = 2
+
+[[tcp]]
+id = "local-ssh"
+name = "Local SSH"
+host = "127.0.0.1"
+port = 22
+interval_secs = 60
+timeout_secs = 5
+failures_before_alert = 2
+
+[[heartbeat]]
+id = "nightly-agent"
+name = "Nightly AI Agent"
+period_secs = 86400
+grace_secs = 300
