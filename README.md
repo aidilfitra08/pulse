@@ -118,3 +118,8 @@ scrape_configs:
     # authorization:
     #   credentials: "your-pulse-token"
 ```
+
+## License
+
+Licensed under the [MIT License](LICENSE).
+

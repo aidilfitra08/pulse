@@ -3,6 +3,7 @@ name = "pulse"
 version = "0.1.0"
 edition = "2024"
 description = "Single-binary GitOps uptime and cron/agent heartbeat monitor"
+license = "MIT"
 
 [dependencies]
 anyhow = "1"
