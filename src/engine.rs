@@ -144,6 +144,29 @@ impl MonitorEngine {
             }));
         }
 
+        // Periodic SQLite retention cleanup (keep 30 days of check history)
+        {
+            let engine = Arc::clone(self);
+            let mut rx = shutdown.clone();
+            handles.push(tokio::spawn(async move {
+                let mut ticker = tokio::time::interval(Duration::from_secs(3600));
+                loop {
+                    tokio::select! {
+                        _ = rx.changed() => {
+                            if *rx.borrow() { break; }
+                        }
+                        _ = ticker.tick() => {
+                            match engine.storage.prune_old_checks(30, Utc::now()) {
+                                Ok(n) if n > 0 => tracing::info!(deleted = n, "pruned old check results"),
+                                Ok(_) => {}
+                                Err(e) => tracing::warn!(error = %e, "failed to prune old check results"),
+                            }
+                        }
+                    }
+                }
+            }));
+        }
+
         handles
     }
 }

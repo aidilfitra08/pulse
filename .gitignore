@@ -1,0 +1,6 @@
+/target
+pulse.toml
+*.db
+*.db-wal
+*.db-shm
+.env

@@ -520,6 +520,17 @@ impl Storage {
             recent_incidents,
         }))
     }
+
+    /// Deletes check_results older than `retention_days` so SQLite stays compact on long-running VPS deploys.
+    pub fn prune_old_checks(&self, retention_days: i64, now: DateTime<Utc>) -> Result<usize> {
+        let cutoff = (now - Duration::days(retention_days)).to_rfc3339();
+        let conn = self.conn.lock().expect("sqlite mutex poisoned");
+        let deleted = conn.execute(
+            "DELETE FROM check_results WHERE checked_at < ?1",
+            params![cutoff],
+        )?;
+        Ok(deleted)
+    }
 }
 
 fn open_incident(
@@ -734,5 +745,43 @@ grace_secs = 10
             .unwrap()
             .unwrap();
         assert!(matches!(tr_rec, StateTransition::Recovered { .. }));
+    }
+
+    #[test]
+    fn prunes_old_check_results_beyond_retention() {
+        let storage = Storage::open_in_memory().unwrap();
+        storage.sync_config(&test_config()).unwrap();
+        let now = Utc::now();
+
+        storage
+            .record_check(
+                &CheckOutcome {
+                    monitor_id: "api".into(),
+                    ok: true,
+                    latency_ms: Some(20),
+                    error: None,
+                    checked_at: now - Duration::days(40),
+                },
+                2,
+            )
+            .unwrap();
+        storage
+            .record_check(
+                &CheckOutcome {
+                    monitor_id: "api".into(),
+                    ok: true,
+                    latency_ms: Some(25),
+                    error: None,
+                    checked_at: now,
+                },
+                2,
+            )
+            .unwrap();
+
+        let deleted = storage.prune_old_checks(30, now).unwrap();
+        assert_eq!(deleted, 1);
+
+        let detail = storage.monitor_detail("api", now).unwrap().unwrap();
+        assert_eq!(detail.recent_checks.len(), 1);
     }
 }
